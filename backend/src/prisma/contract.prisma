@@ -1,0 +1,118 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+enum Role {
+  @@type("pg/text@1")
+  CUSTOMER = "CUSTOMER"
+  ADMIN = "ADMIN"
+}
+
+enum OrderStatus {
+  @@type("pg/text@1")
+  PENDING = "PENDING"
+  PROCESSING = "PROCESSING"
+  SHIPPED = "SHIPPED"
+  DELIVERED = "DELIVERED"
+  CANCELLED = "CANCELLED"
+}
+
+model User {
+  id           String     @id @onCreate(uuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         Role       @default(CUSTOMER)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @default(now())
+
+  cartItems    CartItem[]
+  orders       Order[]
+}
+
+model Category {
+  id        String    @id @onCreate(uuid())
+  name      String    @unique
+  slug      String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now())
+
+  products  Product[]
+}
+
+model Product {
+  id                String      @id @onCreate(uuid())
+  name              String
+  description       String
+  price             Decimal(precision: 10, scale: 2)
+  imageUrl          String?
+  stock             Int         @default(0)
+  lowStockThreshold Int         @default(5)
+  specs             Json(storage: jsonb)?
+  categoryId        String
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @default(now())
+
+  category          Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  cartItems         CartItem[]
+  orderItems        OrderItem[]
+
+  @@index([categoryId])
+  @@check(expression: sql`price >= 0`, name: "product_price_non_negative")
+  @@check(expression: sql`stock >= 0`, name: "product_stock_non_negative")
+  @@check(expression: sql`"lowStockThreshold" >= 0`, name: "product_low_stock_threshold_non_negative")
+}
+
+model CartItem {
+  id        String   @id @onCreate(uuid())
+  userId    String
+  productId String
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@check(expression: sql`quantity > 0`, name: "cart_item_quantity_positive")
+}
+
+model Order {
+  id              String      @id @onCreate(uuid())
+  userId          String
+  totalAmount     Decimal(precision: 10, scale: 2)
+  status          OrderStatus @default(PENDING)
+  paymentMethod   String      @default("COD_DEMO")
+  shippingName    String
+  shippingPhone   String
+  shippingAddress String
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @default(now())
+
+  user            User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items           OrderItem[]
+
+  @@index([userId])
+  @@check(expression: sql`"totalAmount" >= 0`, name: "order_total_non_negative")
+}
+
+model OrderItem {
+  id        String   @id @onCreate(uuid())
+  orderId   String
+  productId String
+  quantity  Int
+  unitPrice Decimal(precision: 10, scale: 2)
+  createdAt DateTime @default(now())
+
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@check(expression: sql`quantity > 0`, name: "order_item_quantity_positive")
+  @@check(expression: sql`"unitPrice" >= 0`, name: "order_item_unit_price_non_negative")
+}

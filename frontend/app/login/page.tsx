@@ -34,7 +34,11 @@ export default function LoginPage() {
     try {
       const user = await loginUser({ email: trimmedEmail, password });
       setUser(user);
-      router.push("/");
+      if (user.role === "ADMIN") {
+        router.push("/admin");
+      } else {
+        router.push("/");
+      }
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : "Could not log in. Please try again."

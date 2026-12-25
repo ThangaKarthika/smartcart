@@ -52,12 +52,23 @@ function AccountContent() {
           </div>
 
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl border border-purple-100 bg-purple-50/40 p-5">
-              <h2 className="text-sm font-bold text-slate-900">Order History</h2>
+            <Link
+              href="/orders"
+              className="group rounded-2xl border border-purple-100 bg-purple-50/40 p-5 transition hover:border-purple-300 hover:bg-purple-50"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-slate-900 group-hover:text-purple-700">
+                  Order History
+                </h2>
+                <span className="text-xs font-semibold text-purple-600">
+                  View →
+                </span>
+              </div>
               <p className="mt-1 text-xs text-slate-500">
-                Your Cash on Delivery demo orders will appear here in Phase 6.
+                View your Cash on Delivery (Demo) orders, statuses, and delivery
+                details.
               </p>
-            </div>
+            </Link>
             <div className="rounded-2xl border border-purple-100 bg-purple-50/40 p-5">
               <h2 className="text-sm font-bold text-slate-900">
                 Account Security
@@ -70,6 +81,14 @@ function AccountContent() {
           </div>
 
           <div className="mt-8 flex flex-wrap gap-3 border-t border-purple-100 pt-6">
+            {user.role === "ADMIN" && (
+              <Link
+                href="/admin"
+                className="rounded-full bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+              >
+                Admin Dashboard
+              </Link>
+            )}
             <Link
               href="/"
               className="rounded-full bg-purple-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-purple-700"
